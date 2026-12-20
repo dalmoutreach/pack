@@ -8,18 +8,80 @@ from html import escape
 from collections import OrderedDict
 from urllib.parse import quote_plus
 import re
+import qrcode
+from qrcode.constants import ERROR_CORRECT_M, ERROR_CORRECT_Q
 
 # ---------------- CONFIG ----------------
 GOAL = 50            # backpacks we plan to give out
 PACKED = 0           # update as backpacks are assembled
 UPDATED = 'November 2026'
+SITE_URL = 'https://py-piorg.github.io/a-pack-to-recovery/'   # public address of this website
 CHURCH = 'https://www.dimensionministries.org'
 CONTACT = CHURCH + '/contact-us'
-GIVE = CHURCH + '/online-giving'
 HANDOUT = 'A_Pack_to_Recovery_Handout.pdf'
+GIVE_SIGN = 'A_Pack_to_Recovery_Give_Sign.pdf'
+GIVE = 'give.html'   # our giving page (QR codes and every way to give)
+
+# ---- Giving ----
+# DALM's own secure online giving page. This is the address behind the "Donate" button on
+# https://www.dimensionministries.org/online-giving (it forwards to the church's Amplify/NCS giving form).
+GIVE_URL = 'https://giving.ncsservices.org/App/Giving/ncs-3424'
+# PayPal, Cash App and Zelle: dimensionministries.org shows these buttons but does not publish the
+# account details. Fill these in ONLY with details the church office has confirmed. Blank = not shown.
+PAYPAL_URL = ''      # e.g. https://www.paypal.com/donate/?hosted_button_id=XXXX  or  https://paypal.me/Name
+CASHTAG = ''         # e.g. $ChurchName   (must start with $)
+ZELLE = ''           # the email address or U.S. mobile number the church receives Zelle with
+ZELLE_NAME = 'Dimension Abundant Life Ministries'   # the name donors should see when they send
+MEMO = 'A Pack to Recovery'                         # what to write in the note / memo line
+CHURCH_NAME = 'Dimension Abundant Life Ministries'
+CHURCH_ADDR = '623 Old Main St, Rocky Hill, CT 06067'
+CHURCH_PHONE = '860-604-5250'
+CHURCH_EMAIL = 'info@dimensionministries.org'
 # ----------------------------------------
 
+# Refuse to build with malformed payment details, so a typo can never send a gift to the wrong place.
+if CASHTAG and not re.fullmatch(r'\$[A-Za-z][A-Za-z0-9_]{0,19}', CASHTAG):
+    raise SystemExit(f'CASHTAG {CASHTAG!r} is not a valid $Cashtag')
+if PAYPAL_URL and not re.match(r'https://(www\.paypal\.com/|paypal\.me/)', PAYPAL_URL):
+    raise SystemExit(f'PAYPAL_URL {PAYPAL_URL!r} must start with https://www.paypal.com/ or https://paypal.me/')
+if ZELLE and not (re.fullmatch(r'[^@\s]+@[^@\s]+\.[A-Za-z]{2,}', ZELLE) or len(re.sub(r'\D', '', ZELLE)) == 10):
+    raise SystemExit(f'ZELLE {ZELLE!r} must be an email address or a 10-digit U.S. mobile number')
+CASHAPP_URL = f'https://cash.app/{CASHTAG}' if CASHTAG else ''
+
 root = Path(__file__).resolve().parent
+
+
+def _qr(data, ec=ERROR_CORRECT_M):
+    q = qrcode.QRCode(error_correction=ec, border=2)
+    q.add_data(data)
+    q.make(fit=True)
+    return q
+
+
+def qr_svg(data, label, color='#0f3a51'):
+    """Inline SVG QR code (no third-party QR service, works offline, prints crisp)."""
+    m = _qr(data).get_matrix()
+    n = len(m)
+    d = []
+    for y, row in enumerate(m):        # merge horizontal runs to keep the markup small
+        x = 0
+        while x < n:
+            if row[x]:
+                s = x
+                while x < n and row[x]:
+                    x += 1
+                d.append(f'M{s} {y}h{x - s}v1h-{x - s}z')
+            else:
+                x += 1
+    return (f'<svg class="qr" viewBox="0 0 {n} {n}" role="img" aria-label="{escape(label)}" '
+            f'shape-rendering="crispEdges"><rect width="{n}" height="{n}" fill="#fff"/>'
+            f'<path d="{"".join(d)}" fill="{color}"/></svg>')
+
+
+def qr_png(data, path, color='#0f3a51'):
+    img = _qr(data, ERROR_CORRECT_Q).make_image(fill_color=color, back_color='white')
+    img = img.resize((1200, 1200), 0)
+    img.save(path)
 
 # ---------- data ----------
 rows = []
@@ -63,10 +125,25 @@ I = {
  'users': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
  'print': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
  'gift': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
+ 'qr': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h3v3"/></svg>',
+ 'copy': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+ 'share': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+ 'mail': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>',
+ 'church': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M10 4h4M6 22V11l6-5 6 5v11M2 22h20M10 22v-5h4v5"/></svg>',
+ 'shield': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
+ 'download': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+ 'up': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>',
 }
 
 PAGES = [('index.html', 'Home'), ('get-help-now.html', 'Get Help Now'), ('resources.html', 'Find Help'),
-         ('get-involved.html', 'Get Involved'), ('about.html', 'About')]
+         ('get-involved.html', 'Get Involved'), ('about.html', 'About'), ('give.html', 'Give')]
+
+
+def _hero_layers(body):
+    """Move each hero photo onto its own layer so it can slowly zoom (Ken Burns) behind the text."""
+    return re.sub(r'<section class="(hero|page-hero)" style="background-image:url\(([^)]+)\)">',
+                  r'<section class="\1"><div class="hero-bg" style="background-image:url(\2)" aria-hidden="true"></div>',
+                  body)
 
 
 def page(fname, title, desc, body, hero_img=None):
@@ -74,19 +151,22 @@ def page(fname, title, desc, body, hero_img=None):
     nav = ''.join(
         f'<a href="{f}"{cur if f == fname else ""}>{escape(t)}</a>' for f, t in PAGES)
     preload = f'<link rel="preload" as="image" href="{hero_img}">' if hero_img else ''
+    body = _hero_layers(body)
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} | A Pack to Recovery</title>
 <meta name="description" content="{escape(desc)}">
 <meta property="og:title" content="A Pack to Recovery | Dimension Abundant Life Ministries">
 <meta property="og:description" content="{escape(desc)}">
-<meta property="og:image" content="assets/church-outreach.jpg">
+<meta property="og:image" content="{SITE_URL}assets/church-outreach.jpg">
+<meta property="og:url" content="{SITE_URL}{'' if fname == 'index.html' else fname}">
 <meta name="theme-color" content="#1f74a2">
 <link rel="icon" href="assets/dalm-logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital@1&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-{preload}<link rel="stylesheet" href="site.css"><script src="site.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a>
+<link rel="preload" href="fonts/Poppins-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/Anton-Regular.ttf" as="font" type="font/ttf" crossorigin>
+{preload}<link rel="stylesheet" href="vendor/aos.css"><link rel="stylesheet" href="site.css">
+<script src="vendor/aos.js" defer></script><script src="site.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><div class="scroll-progress" aria-hidden="true"><span></span></div>
 <div class="utility"><div class="wrap"><span>Need help right now? Call <a href="tel:211">2-1-1</a> · Emergency <a href="tel:911">911</a> · Crisis <a href="tel:988">988</a></span><span class="tools"><button type="button" id="textsize" aria-pressed="false">A+ Larger text</button></span></div></div>
 <header class="site-head"><div class="wrap bar">
 <a class="logo" href="index.html" aria-label="A Pack to Recovery home"><img src="assets/dalm-logo.png" alt="Dimension Abundant Life Ministries" width="419" height="289"></a>
@@ -98,10 +178,11 @@ def page(fname, title, desc, body, hero_img=None):
 <div class="brand"><a class="logo-foot" href="{CHURCH}/"><img src="assets/dalm-logo.png" alt="Dimension Abundant Life Ministries" width="419" height="289"></a><p>A Pack to Recovery is a community outreach of Dimension Abundant Life Ministries, helping ordinary people live extraordinary lives.</p>
 <div class="social"><a href="https://www.facebook.com/DimensionAbundantLifeMinistries" aria-label="Facebook">{I['fb']}</a><a href="https://www.instagram.com/dimensionlifeministries/" aria-label="Instagram">{I['ig']}</a><a href="https://www.youtube.com/channel/UC2dPU9p5CdF0M4lxwu2d5DQ" aria-label="YouTube">{I['yt']}</a></div></div>
 <div><h4>Get help</h4><ul><li><a href="get-help-now.html">Get help now</a></li><li><a href="resources.html">Resource directory</a></li><li><a href="resources.html#saved">My saved list</a></li><li><a href="{HANDOUT}">Printable handout (PDF)</a></li></ul></div>
-<div><h4>The project</h4><ul><li><a href="about.html">About the project</a></li><li><a href="get-involved.html">Get involved</a></li><li><a href="get-involved.html#packing">Packing list</a></li><li><a href="about.html#faq">FAQ</a></li></ul></div>
+<div><h4>The project</h4><ul><li><a href="about.html">About the project</a></li><li><a href="get-involved.html">Get involved</a></li><li><a href="get-involved.html#packing">Packing list</a></li><li><a href="{GIVE}">Give &amp; scan to donate</a></li><li><a href="about.html#faq">FAQ</a></li></ul></div>
 <div><h4>Our church</h4><ul><li><a href="{CHURCH}/">Church home</a></li><li><a href="{CHURCH}/about-us">New here</a></li><li><a href="{CONTACT}">Need prayer</a></li><li><a href="{CONTACT}">Contact us</a></li><li><a href="{GIVE}">Donate</a></li></ul></div>
 </div><div class="base"><div class="wrap">© Dimension Abundant Life Ministries · A Pack to Recovery · Hartford County, Connecticut<br>Listings updated {UPDATED}. Programs change; please call before you travel.</div></div></footer>
 <a class="fab no-print" href="get-help-now.html">{I['phone']}<span>Get help now</span></a>
+<button class="to-top no-print" type="button" aria-label="Back to top">{I['up']}</button>
 </body></html>'''
 
 
@@ -159,7 +240,7 @@ home = f'''
 <div class="actions"><a class="btn dark" href="get-help-now.html">More crisis help</a><a class="btn line" href="resources.html">Browse all resources</a></div>
 </div></section>
 
-<section class="section paper" id="inside"><div class="wrap">
+<section class="section paper" id="supplies"><span id="inside" class="anchor"></span><div class="wrap">
 <div class="center"><p class="kicker" style="color:#1f74a2">The packing list</p><h2 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">What's in each backpack</h2></div>
 <div class="grid">
 <div class="card"><div class="icon">{I['cross']}</div><h3>First aid</h3><p>Bandages, gauze, antiseptic wipes and blister care for long days on foot.</p></div>
@@ -185,8 +266,10 @@ home = f'''
 <section class="section navy"><div class="wrap split">
 <div><p class="kicker">Get involved</p><h2 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Help us fill {GOAL} backpacks</h2>
 <p style="color:#e3f2fa">Every backpack is filled by people who care. Give supplies, sponsor a pack, or join us on packing day.</p>
-<div class="actions"><a class="btn" href="get-involved.html">Ways to help</a><a class="btn ghost" href="{GIVE}">Donate</a></div></div>
-<div class="progress" data-goal="{GOAL}" data-packed="{PACKED}"><strong style="color:var(--navy)">Backpack progress</strong><div class="track"><div class="fill" style="--w:{pct}%"></div></div><div class="row"><span>{PACKED} packed</span><span>Goal: {GOAL}</span></div></div>
+<div class="actions"><a class="btn" href="get-involved.html">Ways to help</a><a class="btn ghost" href="{GIVE}">All ways to give</a></div>
+<div class="progress" data-goal="{GOAL}" data-packed="{PACKED}"><strong style="color:var(--navy)">Backpack progress</strong><div class="track"><div class="fill" style="--w:{pct}%"></div></div><div class="row"><span>{PACKED} packed</span><span>Goal: {GOAL}</span></div></div></div>
+<a class="qr-card" href="{GIVE_URL}" target="_blank" rel="noopener"><span class="qr-ring">{qr_svg(GIVE_URL, 'QR code: give online to Dimension Abundant Life Ministries')}</span>
+<strong>Scan to give</strong><span>Point your phone camera at the code, or tap it, to give securely through Dimension Abundant Life Ministries' online giving page.</span></a>
 </div></section>
 '''
 
@@ -362,6 +445,76 @@ about = f'''
 </div></section>
 '''
 
+# ================= GIVE =================
+# One panel per way to give, in the same order and colors as dimensionministries.org/online-giving.
+# PayPal, Cash App and Zelle appear only once their real details are set in CONFIG.
+def method(key, name, color, qr_target, qr_label, button, how, extra=''):
+    qr = (f'<a class="qr-link" href="{escape(qr_target)}" target="_blank" rel="noopener" aria-label="{escape(button)}">'
+          f'<span class="qr-ring">{qr_svg(qr_target, qr_label)}</span></a>') if qr_target else ''
+    btn = (f'<a class="btn pay" style="--pay:{color}" href="{escape(qr_target)}" target="_blank" rel="noopener">{escape(button)}</a>'
+           if qr_target else '')
+    return (f'<article class="give-method" id="give-{key}" style="--pay:{color}"><h3>{escape(name)}</h3>{qr}{btn}'
+            f'<p>{how}</p>{extra}</article>')
+
+
+def copy_btn(value, label):
+    return (f'<button class="copy" type="button" data-copy="{escape(value)}" aria-label="Copy {escape(label)}">'
+            f'{I["copy"]}<span>{escape(value)}</span></button>')
+
+
+methods = [method('online', 'Donate online', '#1f74a2', GIVE_URL, 'QR code: give online to Dimension Abundant Life Ministries',
+                  'Give online',
+                  "Give through the church's secure online giving page. If the form has a note or memo field, "
+                  f'write <strong>{escape(MEMO)}</strong>.',
+                  copy_btn(GIVE_URL, 'giving link'))]
+if PAYPAL_URL:
+    methods.append(method('paypal', 'PayPal', '#1f78c4', PAYPAL_URL, 'QR code: give with PayPal', 'Give with PayPal',
+                          f'Scan with your phone camera or the PayPal app. Add <strong>{escape(MEMO)}</strong> as the note.'))
+if CASHTAG:
+    methods.append(method('cashapp', 'Cash App', '#3aba1a', CASHAPP_URL, f'QR code: Cash App {CASHTAG}',
+                          f'Pay {CASHTAG}', f'Scan with your camera or Cash App, or send to <strong>{escape(CASHTAG)}</strong>. '
+                          f'Write <strong>{escape(MEMO)}</strong> in the "For" line.', copy_btn(CASHTAG, 'Cashtag')))
+if ZELLE:
+    methods.append(method('zelle', 'Zelle', '#851aba', '', '', '',
+                          "Open your bank's app, choose <strong>Send with Zelle</strong>, and send to the address below. "
+                          f'Before you confirm, check that the recipient shows as <strong>{escape(ZELLE_NAME)}</strong>. '
+                          f'Add <strong>{escape(MEMO)}</strong> as the memo.', copy_btn(ZELLE, 'Zelle address')))
+give_cols = min(len(methods), 4)
+
+give = f'''
+<section class="page-hero" style="background-image:url(assets/hands.jpg)"><div class="wrap">
+<h1>Give</h1><span class="script">Partner with us today.</span>
+<p class="lead">Every gift helps fill a backpack for a neighbor experiencing homelessness in Hartford County. Scan a code with your phone, tap a button, or give the way that works for you.</p></div></section>
+
+<section class="section"><div class="wrap center">
+<p class="kicker" style="color:#1f74a2">Thank you</p><h2 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Thank you for your prayers and support</h2>
+<p class="lead">Thank you so much for your prayers and support of our ministries. Your gift to A Pack to Recovery helps us share God's unconditional love and unending hope with {GOAL} neighbors this winter, one backpack at a time.</p>
+<div class="give-grid cols-{give_cols}">{''.join(methods)}</div>
+<p class="note" style="margin-top:1.4rem">Gifts are received by {escape(CHURCH_NAME)}. The online giving link is the same one behind the Donate button on <a href="{CHURCH}/online-giving" target="_blank" rel="noopener">dimensionministries.org</a>.</p>
+</div></section>
+
+<section class="section paper"><div class="wrap">
+<div class="center"><p class="kicker" style="color:#1f74a2">More ways to give</p><h2 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Give the way that works for you</h2></div>
+<div class="grid four">
+<div class="card"><div class="icon">{I['mail']}</div><h3>By check</h3><p>Make your check payable to <strong>{escape(CHURCH_NAME)}</strong>, write <strong>{escape(MEMO)}</strong> on the memo line, and mail it to {escape(CHURCH_ADDR)}.</p></div>
+<div class="card"><div class="icon">{I['church']}</div><h3>In person</h3><p>Bring your gift to a service at {escape(CHURCH_ADDR)}. Mark the envelope <strong>{escape(MEMO)}</strong>.</p></div>
+<div class="card"><div class="icon">{I['bag']}</div><h3>Give supplies</h3><p>Shop the packing list and drop items off at the church. New items only, please.</p><a class="more" href="get-involved.html#packing">See the packing list</a></div>
+<div class="card"><div class="icon">{I['users']}</div><h3>Sponsor or volunteer</h3><p>Sponsor a backpack as a family, small group or business, or join us on packing day.</p><a class="more" href="{CONTACT}">Contact the church</a></div>
+</div></div></section>
+
+<section class="section"><div class="wrap split">
+<div><p class="kicker" style="color:#1f74a2">Share or print</p><h2 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Put the QR code where people are</h2>
+<p class="lead">Print the sign for a bulletin board, welcome table or packing day, or send this page to a friend.</p>
+<div class="actions"><a class="btn" href="{GIVE_SIGN}">{I['print']} Printable give sign (PDF)</a><a class="btn line" href="assets/qr-give.png" download>{I['download']} QR code image</a><button class="btn line share" type="button" data-share="{SITE_URL}{GIVE}" data-title="Give to A Pack to Recovery">{I['share']} Share this page</button></div></div>
+<div class="card safe"><div class="icon">{I['shield']}</div><h3>Give safely</h3><ul class="checklist">
+<li>Use only the codes and links on this page, the church's website, or signs printed by the church.</li>
+<li>Look for <strong>{escape(CHURCH_NAME)}</strong> on the payment screen before you confirm.</li>
+<li>The church will never ask you to pay with gift cards, or text you asking for money.</li>
+<li>Questions? Call <a href="tel:{tel(CHURCH_PHONE)}">{escape(CHURCH_PHONE)}</a> or email <a href="mailto:{CHURCH_EMAIL}">{escape(CHURCH_EMAIL)}</a>.</li>
+</ul></div>
+</div></section>
+'''
+
 D = 'A Pack to Recovery: backpacks and a free Hartford County resource directory from Dimension Abundant Life Ministries.'
 out = {
     'index.html': page('index.html', 'Home', D, home, 'assets/praying.jpg'),
@@ -369,7 +522,23 @@ out = {
     'resources.html': page('resources.html', 'Find Help', f'{len(rows)} Hartford County resources: shelter, meals, health, recovery, jobs and legal help.', directory),
     'get-involved.html': page('get-involved.html', 'Get Involved', 'Give, sponsor, pack or volunteer for A Pack to Recovery.', involved),
     'about.html': page('about.html', 'About', D, about),
+    'give.html': page('give.html', 'Give', 'Give to A Pack to Recovery: scan a QR code or give online, by check or in person.', give),
 }
+qr_png(GIVE_URL, root / 'assets/qr-give.png')
+
+import give_sign
+_extras = []
+if PAYPAL_URL:
+    _extras.append(('PayPal', PAYPAL_URL, f'Add "{MEMO}" as the note.'))
+if CASHTAG:
+    _extras.append(('Cash App', CASHAPP_URL, f'Send to {CASHTAG}. Write "{MEMO}" in the For line.'))
+if ZELLE:
+    _extras.append(('Zelle', '', f'In your bank app, send with Zelle to {ZELLE}. Confirm it shows {ZELLE_NAME}.'))
+give_sign.make(root / GIVE_SIGN, root, GIVE_URL, SITE_URL + GIVE, GOAL, MEMO, CHURCH_NAME,
+               CHURCH_ADDR, CHURCH_PHONE, CHURCH_EMAIL, _extras)
 for name, html in out.items():
     (root / name).write_text(html, encoding='utf-8')
 print(f'Built {len(out)} pages, {len(rows)} resources in {len(cats)} categories.')
+print('Giving methods on give.html: ' + ', '.join(m.split('id="give-')[1].split('"')[0] for m in methods))
+if not (PAYPAL_URL and CASHTAG and ZELLE):
+    print('Note: PayPal / Cash App / Zelle stay hidden until their real details are set in CONFIG.')

@@ -1,5 +1,12 @@
 /* A Pack to Recovery — styled after dimensionministries.org
    Navy #0f3a51 · Sky blue #2eaef3 · Light blue #93d4f7 · Header bar #1f74a2 · Footer #242323 */
+/* Fonts are served from this site (fonts/, SIL Open Font License) so the page never waits on a third party. */
+@font-face{font-family:'Poppins';src:url(fonts/Poppins-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Poppins';src:url(fonts/Poppins-Italic.ttf) format('truetype');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Poppins';src:url(fonts/Poppins-SemiBold.ttf) format('truetype');font-weight:500 600;font-style:normal;font-display:swap}
+@font-face{font-family:'Poppins';src:url(fonts/Poppins-Bold.ttf) format('truetype');font-weight:700 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Anton';src:url(fonts/Anton-Regular.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Playfair Display';src:url(fonts/PlayfairDisplay-Italic.ttf) format('truetype');font-weight:400;font-style:italic;font-display:swap}
 :root{
   --navy:#0f3a51;--blue:#2eaef3;--sky:#93d4f7;--pale:#b7e3fb;--bar:rgba(31,116,162,.97);
   --ink:#242323;--muted:#545454;--paper:#fafafa;--line:#d4d4d4;--foot:#242323;
@@ -150,8 +157,8 @@ p{margin:0 0 1rem}
 
 /* ---------- Checklist ---------- */
 .checklist{list-style:none;padding:0;margin:0;display:grid;gap:.4rem}
-.checklist li{display:flex;gap:.6rem;align-items:flex-start}
-.checklist li::before{content:"";flex:none;width:20px;height:20px;margin-top:.2rem;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat}
+.checklist li{position:relative;padding-left:1.85rem}
+.checklist li::before{content:"";position:absolute;left:0;top:.22rem;width:20px;height:20px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat}
 
 /* ---------- FAQ ---------- */
 details.faq{background:#fff;border:1px solid #e3e3e3;border-radius:12px;padding:0 1.2rem;margin-bottom:.7rem}
@@ -162,11 +169,12 @@ details.faq p{padding-bottom:1rem;margin:0}
 
 /* ---------- Directory ---------- */
 .dir-tools{position:sticky;top:var(--headh,92px);z-index:20;background:#fff;border-bottom:1px solid #e6e6e6;box-shadow:0 6px 16px rgba(0,0,0,.05)}
-.dir-tools .wrap{padding:1rem 0;display:grid;gap:.75rem}
+.dir-tools .wrap{padding:1rem 0;display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
 .searchbar{display:flex;gap:.6rem;flex-wrap:wrap}
 .searchbar input,.searchbar select{font:inherit;padding:.75rem 1rem;border:2px solid #cfd8de;border-radius:10px;min-height:52px;background:#fff}
 .searchbar input{flex:1 1 260px;min-width:0}
-.searchbar select{flex:0 1 220px}
+.searchbar select{flex:0 1 220px;min-width:0;max-width:100%}
+@media(max-width:520px){.searchbar select{flex:1 1 100%}}
 .searchbar input:focus,.searchbar select:focus{border-color:var(--blue);outline:none}
 .chips{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.2rem;scrollbar-width:thin}
 .chip{flex:none;border:1.5px solid #cfd8de;background:#fff;color:var(--navy);border-radius:999px;padding:.4rem .9rem;font:600 .84rem var(--body);cursor:pointer;white-space:nowrap}
@@ -238,3 +246,110 @@ details.faq p{padding-bottom:1rem;margin:0}
   .group{padding-top:.8rem}
   a[href^="tel"]::after{content:""}
 }
+
+/* =====================================================================
+   Motion & giving (AOS scroll reveals are added by site.js, so with no
+   JavaScript every element is simply visible)
+   ===================================================================== */
+main{overflow-x:clip}
+.anchor{position:relative;top:-96px;display:block;height:0}
+
+/* Hero: slow zoom on the photo, staggered entrance for the words */
+.hero,.page-hero{overflow:hidden}
+.hero-bg{position:absolute;inset:0;z-index:-2;background:#123 center/cover no-repeat;transform-origin:50% 40%;animation:kenburns 22s ease-out both}
+@keyframes kenburns{from{transform:scale(1.14)}to{transform:scale(1)}}
+.hero .wrap>*,.page-hero .wrap>*{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+.hero .wrap>:nth-child(2),.page-hero .wrap>:nth-child(2){animation-delay:.12s}
+.hero .wrap>:nth-child(3),.page-hero .wrap>:nth-child(3){animation-delay:.24s}
+.hero .wrap>:nth-child(4){animation-delay:.36s}
+.hero .wrap>:nth-child(5){animation-delay:.48s}
+.hero .wrap>:nth-child(6){animation-delay:.6s}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.hero .script{background:linear-gradient(90deg,var(--sky),#fff,var(--sky));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .9s .12s cubic-bezier(.2,.7,.2,1) both,shimmer 6s 1.2s linear infinite}
+@keyframes shimmer{to{background-position:-200% center}}
+
+/* Header shrinks after you scroll; thin progress bar shows how far down the page you are */
+.site-head .bar,.logo,.logo img{transition:min-height .25s ease,padding .25s ease,width .25s ease,margin .25s ease}
+html.scrolled .site-head .bar{min-height:60px}
+html.scrolled .logo{padding:4px 12px;margin-block:4px}
+html.scrolled .logo img{width:80px}
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;pointer-events:none}
+.scroll-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--sky),var(--blue),#ffcb05);transform:scaleX(var(--sp,0));transform-origin:0 50%}
+
+/* Buttons: lift + light sweep */
+.btn{position:relative;overflow:hidden;transition:background .2s,color .2s,border-color .2s,transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,58,81,.22)}
+.btn:active{transform:translateY(0)}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .6s ease;pointer-events:none}
+.btn:hover::after{transform:translateX(120%)}
+.btn svg{width:20px;height:20px;flex:none}
+
+/* Cards, tiles, photos */
+.card,.num,.res{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(15,58,81,.14)}
+.card .icon{transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .25s,color .25s}
+.card:hover .icon{transform:scale(1.12) rotate(-6deg);background:var(--blue);color:#fff}
+.num:hover{transform:translateY(-3px)}
+.res:hover{box-shadow:0 10px 26px rgba(15,58,81,.12);transform:translateY(-2px)}
+.tile{transition:transform .3s ease,box-shadow .3s ease}
+.tile:hover{transform:translateY(-6px) scale(1.015);box-shadow:0 18px 36px rgba(15,58,81,.28)}
+.tile strong{transition:letter-spacing .3s ease}
+.tile:hover strong{letter-spacing:.04em}
+.photo img{transition:transform 1.2s ease}
+.photo:hover img{transform:scale(1.05)}
+.stat b{font-variant-numeric:tabular-nums}
+
+/* Floating buttons */
+.to-top{position:fixed;right:22px;bottom:84px;z-index:59;width:46px;height:46px;border-radius:50%;border:0;background:var(--navy);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .25s,transform .25s,background .2s}
+.to-top svg{width:22px;height:22px}
+.to-top:hover{background:var(--blue)}
+html.scrolled-far .to-top{opacity:1;transform:none;pointer-events:auto}
+.fab{animation:fabin .6s 1s both}
+.fab:hover{transform:translateY(-2px)}
+@keyframes fabin{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+
+/* ---------- QR codes ---------- */
+.qr{display:block;width:100%;height:auto;border-radius:6px}
+.qr-ring{position:relative;display:block;background:#fff;padding:10px;border-radius:16px;box-shadow:0 8px 24px rgba(15,58,81,.16)}
+.qr-ring::before{content:"";position:absolute;inset:-6px;border-radius:20px;border:3px solid var(--pay,var(--blue));opacity:0;animation:qrpulse 2.8s ease-out infinite}
+@keyframes qrpulse{0%{opacity:.85;transform:scale(.97)}70%,100%{opacity:0;transform:scale(1.08)}}
+.qr-card{display:grid;justify-items:center;text-align:center;gap:.4rem;background:#fff;color:var(--ink);text-decoration:none;border-radius:var(--radius);padding:1.4rem 1.4rem 1.6rem;max-width:300px;justify-self:center;box-shadow:0 14px 40px rgba(0,0,0,.25);transition:transform .25s}
+.qr-card:hover{transform:translateY(-4px) rotate(-.6deg)}
+.qr-card .qr-ring{width:190px}
+.qr-card strong{font:400 1.7rem/1 var(--display);text-transform:uppercase;color:var(--navy);margin-top:.6rem}
+.qr-card>span:last-child{font-size:.86rem;color:var(--muted)}
+.navy .split:has(.qr-card){grid-template-columns:1.3fr .7fr}
+@media(max-width:820px){.navy .split:has(.qr-card){grid-template-columns:1fr}}
+
+/* ---------- Give page (mirrors the four colored panels on dimensionministries.org/online-giving) ---------- */
+.give-grid{display:grid;gap:16px;margin:2.2rem auto 0;text-align:center}
+.give-grid.cols-1{grid-template-columns:minmax(0,420px);justify-content:center}
+.give-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:860px}
+.give-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.give-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:980px){.give-grid.cols-3,.give-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.give-grid[class*=cols-]{grid-template-columns:minmax(0,1fr)}}
+.give-method{min-width:0;display:flex;flex-direction:column;align-items:center;gap:.9rem;background:#f5f5f5;border-radius:4px;padding:1.8rem 1.4rem;border-top:5px solid var(--pay);transition:transform .25s,box-shadow .25s}
+.give-method:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(15,58,81,.12)}
+.give-method h3{font:400 1.7rem/1 var(--display);text-transform:uppercase;color:var(--navy);margin:0}
+.give-method .qr-link{display:block;width:min(230px,80%)}
+.give-method p{font-size:.93rem;color:var(--muted);margin:0}
+.btn.pay{background:var(--pay);border-radius:10px;min-width:200px}
+.btn.pay:hover{background:var(--pay);filter:brightness(1.12)}
+.copy{display:inline-flex;align-items:center;gap:.45rem;max-width:100%;background:#fff;border:1.5px dashed #b9c6ce;border-radius:8px;padding:.45rem .75rem;font:600 .8rem var(--body);color:var(--navy);cursor:pointer;transition:border-color .2s,background .2s}
+.copy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy svg{width:16px;height:16px;flex:none}
+.copy:hover{border-color:var(--blue)}
+.copy.done{background:#e3f6ea;border-color:#2e9b5c;border-style:solid}
+.card .more{display:inline-block;margin-top:.8rem;font-weight:600}
+.card.safe{border-top:5px solid var(--blue)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:.7rem 1.2rem;border-radius:999px;font-weight:600;font-size:.9rem;opacity:0;transition:.25s;z-index:120;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Respect "reduce motion": no zooms, sweeps, pulses or scroll reveals */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .hero .script{color:var(--sky);background:none}
+  [data-aos]{opacity:1!important;transform:none!important}
+}
+@media print{.scroll-progress,.to-top,.toast{display:none!important}.hero-bg{display:none}.qr-ring::before{display:none}}
