@@ -1,6 +1,6 @@
 """Make the two-sided US Letter handout: front = flyer with QR code, back = resource guide.
 
-Run:  python make_handout.py https://py-piorg.github.io/a-pack-to-recovery/
+Run:  python make_handout.py https://dalm-outreach.github.io/pack/
 Needs: pip install reportlab qrcode pillow
 Print double-sided (flip on long edge) at Actual Size.
 """
