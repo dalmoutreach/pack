@@ -2,7 +2,7 @@
 
 Outreach website for **Dimension Abundant Life Ministries**: 50 backpacks for neighbors experiencing homelessness in Hartford County, plus a free, searchable directory of local resources.
 
-**Live site:** https://dalm-outreach.github.io/pack/
+**Live site:** https://dalmoutreach.github.io/pack/
 
 ## Pages
 
@@ -46,7 +46,7 @@ visitors whose device is set to reduce motion.
 1. **Resources:** edit `resources.tsv`. Each line is `category|name|town|address|phone|website|description|tags`, where tags are `24/7`, `walk-in`, `free` or `call-first`.
 2. **Progress meter:** set `PACKED` near the top of `build_site.py`.
 3. Rebuild the pages, QR codes and give sign: `pip install qrcode reportlab pillow`, then `python build_site.py`
-4. Rebuild the handout: `pip install reportlab qrcode pillow`, then `python make_handout.py https://dalm-outreach.github.io/pack/`. Edit the `NUMS` list in `make_handout.py` to change the front-page numbers.
+4. Rebuild the handout: `pip install reportlab qrcode pillow`, then `python make_handout.py https://dalmoutreach.github.io/pack/`. Edit the `NUMS` list in `make_handout.py` to change the front-page numbers.
 5. Commit and push. GitHub Pages republishes in about a minute.
 
 **Before printing:** call the numbers on the handout to confirm they still work. Listings were gathered in November 2026 from provider sites and public directories, and programs change often.

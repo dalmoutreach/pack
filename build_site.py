@@ -15,7 +15,7 @@ from qrcode.constants import ERROR_CORRECT_M, ERROR_CORRECT_Q
 GOAL = 50            # backpacks we plan to give out
 PACKED = 0           # update as backpacks are assembled
 UPDATED = 'November 2026'
-SITE_URL = 'https://dalm-outreach.github.io/pack/'   # public address of this website
+SITE_URL = 'https://dalmoutreach.github.io/pack/'   # public address of this website
 CHURCH = 'https://www.dimensionministries.org'
 CONTACT = CHURCH + '/contact-us'
 HANDOUT = 'A_Pack_to_Recovery_Handout.pdf'
